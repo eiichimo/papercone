@@ -88,6 +88,13 @@ Workspace crates:
 - `papercone-host`: CPAL device listing, stream setup, realtime buffering.
 - `papercone-cli`: argument parsing and process lifetime.
 
+Development operations:
+
+- `docs/playbook.md`: adopted engineering playbook source and local adaptations.
+- `docs/dev-workflow.md`: branch, testing, documentation, and release workflow.
+- `docs/github-workflow.md`: GitHub issue, PR, label, and branch rules.
+- `docs/troubleshooting/windows-realtime-audio.md`: Windows audio routing and device troubleshooting.
+
 ## Future Roadmap
 
 - Tray app.
