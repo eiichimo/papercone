@@ -1,0 +1,15 @@
+[package]
+name = "papercone-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "papercone"
+path = "src/main.rs"
+
+[dependencies]
+papercone-dsp = { path = "../papercone-dsp" }
+papercone-host = { path = "../papercone-host" }
+
