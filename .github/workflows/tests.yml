@@ -1,0 +1,73 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+jobs:
+  changes:
+    name: Detect Change Scope
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    outputs:
+      run_rust_checks: ${{ steps.scope.outputs.run_rust_checks }}
+    steps:
+      - name: Decide whether Rust checks are required
+        id: scope
+        uses: actions/github-script@v7
+        with:
+          script: |
+            if (context.eventName !== 'pull_request') {
+              core.setOutput('run_rust_checks', 'true');
+              return;
+            }
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.pull_request.number,
+              per_page: 100,
+            });
+            const docOnly = files.every(({ filename }) =>
+              filename === 'AGENTS.md' ||
+              filename === 'README.md' ||
+              filename.endsWith('.md') ||
+              filename.startsWith('docs/') ||
+              filename.startsWith('.github/ISSUE_TEMPLATE/') ||
+              filename === '.github/PULL_REQUEST_TEMPLATE.md'
+            );
+            core.setOutput('run_rust_checks', docOnly ? 'false' : 'true');
+
+  rust:
+    name: Rust Checks
+    needs: changes
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - if: needs.changes.outputs.run_rust_checks == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - if: needs.changes.outputs.run_rust_checks == 'true'
+        run: cargo fmt --all -- --check
+      - if: needs.changes.outputs.run_rust_checks == 'true'
+        run: cargo test --workspace
+      - if: needs.changes.outputs.run_rust_checks == 'true'
+        run: cargo build --workspace
+      - if: needs.changes.outputs.run_rust_checks != 'true'
+        run: echo "docs-only pull request detected; Rust checks skipped."
+
+  release-smoke:
+    name: Release Smoke
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --workspace
+      - run: .\target\release\papercone.exe --help
