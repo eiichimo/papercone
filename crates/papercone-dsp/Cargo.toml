@@ -9,3 +9,5 @@ rust-version.workspace = true
 name = "papercone_dsp"
 path = "src/lib.rs"
 
+[dependencies]
+serde = { version = "1", features = ["derive"] }

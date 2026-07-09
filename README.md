@@ -30,6 +30,12 @@ Run with explicit devices and preset:
 papercone --input 2 --output 5 --preset paper-speaker-strain
 ```
 
+Run with a custom preset JSON file:
+
+```powershell
+papercone --input 2 --output 5 --preset-file examples/presets/night-box.json
+```
+
 Apply an input trim:
 
 ```powershell
@@ -44,6 +50,36 @@ The process runs until Enter is pressed.
 - `paper-speaker-strain`: stronger box resonance, more compression, more obvious cheap-speaker limitation.
 - `cassette-pillow`: softer high end, mild saturation, warmer and less boxy.
 - `effect-check`: deliberately obvious diagnostic preset for confirming that processing is audible.
+
+## Custom Preset JSON
+
+Use `--preset-file <PATH>` to load one preset from a JSON file. `--preset` and `--preset-file` are mutually exclusive. A custom preset uses this shape:
+
+```json
+{
+  "name": "night-box",
+  "description": "A quiet custom preset with narrow bandwidth and restrained drive.",
+  "params": {
+    "input_gain_db": -3.0,
+    "stereo_width": 0.08,
+    "high_pass_hz": 190.0,
+    "low_pass_hz": 3400.0,
+    "box_frequency_hz": 860.0,
+    "box_q": 1.2,
+    "box_gain_db": 2.2,
+    "saturation_drive": 1.2,
+    "saturation_output_gain": 0.82,
+    "compressor_threshold_db": -27.0,
+    "compressor_ratio": 2.4,
+    "compressor_attack_ms": 28.0,
+    "compressor_release_ms": 320.0,
+    "compressor_makeup_db": 1.4,
+    "limiter_ceiling": 0.58
+  }
+}
+```
+
+All `params` fields are required. Unknown fields are rejected so typos fail early.
 
 ## DSP Chain
 
@@ -98,7 +134,6 @@ Development operations:
 ## Future Roadmap
 
 - Tray app.
-- Preset JSON files.
 - Windows startup integration.
 - Spring reverb.
 - Tape echo.

@@ -8,7 +8,7 @@ use cpal::{
     Device, SampleFormat, SampleRate, Stream, StreamConfig, SupportedStreamConfig,
     SupportedStreamConfigRange,
 };
-use papercone_dsp::{preset_by_name, CheapSpeakerProcessor};
+use papercone_dsp::{CheapSpeakerProcessor, DspParams};
 use ring::SpscRing;
 
 #[derive(Debug, Clone)]
@@ -43,7 +43,6 @@ pub enum AudioError {
         direction: &'static str,
         format: String,
     },
-    PresetNotFound(String),
     BuildStream {
         direction: &'static str,
         device: String,
@@ -85,7 +84,6 @@ impl fmt::Display for AudioError {
                     "{direction} sample format {format} is unsupported; supported formats are f32, i16, and u16"
                 )
             }
-            Self::PresetNotFound(name) => write!(formatter, "preset \"{name}\" does not exist"),
             Self::BuildStream {
                 direction,
                 device,
@@ -111,7 +109,7 @@ impl std::error::Error for AudioError {}
 pub struct AudioSettings {
     pub input_index: usize,
     pub output_index: usize,
-    pub preset_name: String,
+    pub params: DspParams,
     pub gain_db: f32,
 }
 
@@ -139,9 +137,6 @@ pub fn list_devices() -> Result<DeviceList, AudioError> {
 }
 
 pub fn start_processing(settings: AudioSettings) -> Result<RunningAudio, AudioError> {
-    let preset = preset_by_name(&settings.preset_name)
-        .ok_or_else(|| AudioError::PresetNotFound(settings.preset_name.clone()))?;
-
     let host = cpal::default_host();
     let input_device = select_device(host.input_devices(), settings.input_index, true)?;
     let output_device = select_device(host.output_devices(), settings.output_index, false)?;
@@ -171,8 +166,9 @@ pub fn start_processing(settings: AudioSettings) -> Result<RunningAudio, AudioEr
         .saturating_mul(2);
     let ring = Arc::new(SpscRing::new(ring_capacity_samples));
 
-    let processor =
-        CheapSpeakerProcessor::from_preset(preset, sample_rate as f32, settings.gain_db);
+    let mut params = settings.params;
+    params.input_gain_db += settings.gain_db;
+    let processor = CheapSpeakerProcessor::new(sample_rate as f32, params);
     let input_stream = build_input_stream(
         &input_device,
         &input_name,

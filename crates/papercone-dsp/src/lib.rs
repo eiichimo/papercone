@@ -10,8 +10,10 @@ pub use saturation::cheap_device_saturate;
 
 use compressor::Compressor;
 use filter::Biquad;
+use serde::Deserialize;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DspParams {
     pub input_gain_db: f32,
     pub stereo_width: f32,
